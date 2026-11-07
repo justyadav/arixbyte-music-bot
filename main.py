@@ -105,8 +105,9 @@ class ArixByteBot(commands.Bot):
         else:
             logger.error("FFmpeg was not found in PATH or at '%s'. Audio playback will fail until FFmpeg is installed.", config.ffmpeg_path)
 
-        # 3. Check and ensure Opus audio library is loaded
+        # 3. Check and ensure Opus audio library is loaded (support system and Nixpacks)
         if discord and hasattr(discord, "opus") and not discord.opus.is_loaded():
+            import glob
             opus_candidates = [
                 "libopus.so.0",
                 "libopus.so",
@@ -118,6 +119,10 @@ class ArixByteBot(commands.Bot):
                 "/usr/local/lib/libopus.so.0",
                 "libopus.0.dylib"
             ]
+            # Add Nixpacks / Railway / Nix store locations
+            for pattern in ("/nix/store/*/lib/libopus.so*", "/root/.nix-profile/lib/libopus.so*", "/usr/lib*/libopus.so*"):
+                opus_candidates.extend(glob.glob(pattern))
+
             for cand in opus_candidates:
                 try:
                     discord.opus.load_opus(cand)
@@ -125,6 +130,7 @@ class ArixByteBot(commands.Bot):
                     break
                 except Exception:
                     pass
+
             if discord.opus.is_loaded():
                 logger.info("Opus voice encoder is ready.")
             else:

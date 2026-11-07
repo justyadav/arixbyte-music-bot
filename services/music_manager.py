@@ -277,7 +277,14 @@ class GuildPlayer:
 
             # Ensure opus is loaded before playing PCM stream
             if discord and hasattr(discord, "opus") and not discord.opus.is_loaded():
-                for cand in ("libopus.so.0", "libopus.so", "opus", "/usr/lib/x86_64-linux-gnu/libopus.so.0", "/usr/lib/libopus.so.0"):
+                import glob
+                cands = [
+                    "libopus.so.0", "libopus.so", "opus",
+                    "/usr/lib/x86_64-linux-gnu/libopus.so.0", "/usr/lib/libopus.so.0"
+                ]
+                for p in ("/nix/store/*/lib/libopus.so*", "/root/.nix-profile/lib/libopus.so*", "/usr/lib*/libopus.so*"):
+                    cands.extend(glob.glob(p))
+                for cand in cands:
                     try:
                         discord.opus.load_opus(cand)
                         break
