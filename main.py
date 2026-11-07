@@ -89,9 +89,18 @@ class ArixByteBot(commands.Bot):
         if not db_connected:
             logger.warning("MongoDB failed to connect. Running in degraded memory-only mode for this session.")
 
-        # 2. Check FFmpeg availability
-        ffmpeg_location = shutil.which(config.ffmpeg_path)
+        # 2. Check FFmpeg availability & initialize static fallback if missing
+        try:
+            import static_ffmpeg
+            static_ffmpeg.add_paths()
+        except ImportError:
+            pass
+        except Exception as ex:
+            logger.debug("Failed to initialize static_ffmpeg: %s", ex)
+
+        ffmpeg_location = shutil.which(config.ffmpeg_path) or shutil.which("ffmpeg")
         if ffmpeg_location:
+            config.ffmpeg_path = ffmpeg_location
             logger.info("Found FFmpeg binary at: %s", ffmpeg_location)
         else:
             logger.error("FFmpeg was not found in PATH or at '%s'. Audio playback will fail until FFmpeg is installed.", config.ffmpeg_path)

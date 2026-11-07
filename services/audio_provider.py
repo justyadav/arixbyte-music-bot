@@ -12,6 +12,7 @@ import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any
+import shutil
 
 try:
     import yt_dlp
@@ -319,10 +320,21 @@ def create_ffmpeg_source(
         "options": "-vn -loglevel error",
     }
 
+    resolved_ffmpeg = shutil.which(ffmpeg_path) or shutil.which("ffmpeg")
+    if not resolved_ffmpeg:
+        try:
+            import static_ffmpeg
+            static_ffmpeg.add_paths()
+            resolved_ffmpeg = shutil.which("ffmpeg") or shutil.which(ffmpeg_path)
+        except Exception:
+            pass
+
+    executable = resolved_ffmpeg or ffmpeg_path
+
     try:
         audio_source = discord.FFmpegPCMAudio(
             stream_url,
-            executable=ffmpeg_path,
+            executable=executable,
             **ffmpeg_options
         )
         return discord.PCMVolumeTransformer(audio_source, volume=volume)
