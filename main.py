@@ -105,7 +105,32 @@ class ArixByteBot(commands.Bot):
         else:
             logger.error("FFmpeg was not found in PATH or at '%s'. Audio playback will fail until FFmpeg is installed.", config.ffmpeg_path)
 
-        # 3. Load Cogs
+        # 3. Check and ensure Opus audio library is loaded
+        if discord and hasattr(discord, "opus") and not discord.opus.is_loaded():
+            opus_candidates = [
+                "libopus.so.0",
+                "libopus.so",
+                "opus",
+                "/usr/lib/x86_64-linux-gnu/libopus.so.0",
+                "/usr/lib/aarch64-linux-gnu/libopus.so.0",
+                "/usr/lib/libopus.so.0",
+                "/lib/x86_64-linux-gnu/libopus.so.0",
+                "/usr/local/lib/libopus.so.0",
+                "libopus.0.dylib"
+            ]
+            for cand in opus_candidates:
+                try:
+                    discord.opus.load_opus(cand)
+                    logger.info("Successfully loaded Opus audio library from: %s", cand)
+                    break
+                except Exception:
+                    pass
+            if discord.opus.is_loaded():
+                logger.info("Opus voice encoder is ready.")
+            else:
+                logger.warning("Opus library could not be loaded automatically. Voice playback may fail if libopus is missing.")
+
+        # 4. Load Cogs
         cog_modules = [
             "cogs.playback",
             "cogs.queue",
@@ -121,7 +146,7 @@ class ArixByteBot(commands.Bot):
             except Exception as e:
                 logger.critical("Failed to load cog %s: %s", cog, e, exc_info=True)
 
-        # 4. Synchronize slash commands
+        # 5. Synchronize slash commands
         try:
             if config.dev_guild_id:
                 guild = discord.Object(id=config.dev_guild_id)

@@ -275,16 +275,32 @@ class GuildPlayer:
             if self.voice_client.is_playing() or self.voice_client.is_paused():
                 self.voice_client.stop()
 
+            # Ensure opus is loaded before playing PCM stream
+            if discord and hasattr(discord, "opus") and not discord.opus.is_loaded():
+                for cand in ("libopus.so.0", "libopus.so", "opus", "/usr/lib/x86_64-linux-gnu/libopus.so.0", "/usr/lib/libopus.so.0"):
+                    try:
+                        discord.opus.load_opus(cand)
+                        break
+                    except Exception:
+                        pass
+
             self.voice_client.play(source, after=_after)
             await self._update_or_send_player_embed()
 
         except Exception as ex:
-            logger.error("Failed to start playback for '%s': %s", track.title, ex)
+            logger.error("Failed to start playback for '%s': %r", track.title, ex, exc_info=True)
+            err_msg = str(ex).strip()
+            if not err_msg:
+                if "OpusNotLoaded" in type(ex).__name__:
+                    err_msg = "libopus audio codec is missing on host system"
+                else:
+                    err_msg = type(ex).__name__
+
             if self.text_channel:
                 await self.text_channel.send(
                     embed=ArixByteEmbeds.error(
                         "Playback Error",
-                        f"Failed to load stream for **{track.title}**: {ex}"
+                        f"Failed to load stream for **{track.title}**: {err_msg}"
                     )
                 )
             # Try next song
