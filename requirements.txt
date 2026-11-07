@@ -1,8 +1,9 @@
 # ArixByte Music Bot - Dependencies
 # Python 3.12+ compatible
 
-# Discord API Wrapper with Voice Support
-discord.py>=2.3.2
+# Discord API Wrapper with Voice Support & DAVE E2EE
+discord.py[voice]>=2.4.0
+davey>=0.1.0
 PyNaCl>=1.5.0
 
 # Asynchronous MongoDB Driver
