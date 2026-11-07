@@ -324,29 +324,31 @@ class PlaybackCog(commands.Cog, name="Playback"):
     # -------------------------------------------------------------------------
     @app_commands.command(name="join", description="Summon ArixByte Music to your voice channel.")
     async def join(self, interaction: discord.Interaction):
+        await interaction.response.defer()
         voice_channel = MusicPermissionChecker.ensure_user_in_voice(interaction)
         player = self.music_manager.get_player(interaction.guild_id)
 
         await player.connect(voice_channel)
         player.text_channel = interaction.channel
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=ArixByteEmbeds.success("Connected", f"Joined {voice_channel.mention}. Ready to play music!")
         )
 
     @app_commands.command(name="leave", description="Disconnect ArixByte Music from voice channel.")
     async def leave(self, interaction: discord.Interaction):
+        await interaction.response.defer()
         await MusicPermissionChecker.require_playback_control(interaction, self.db_manager)
         player = self.music_manager.get_player(interaction.guild_id)
 
         if not player.voice_client:
-            await interaction.response.send_message(
+            await interaction.followup.send(
                 embed=ArixByteEmbeds.warning("Not Connected", "I am not connected to any voice channel."),
                 ephemeral=True
             )
             return
 
         await player.stop(clear_queue=True, disconnect=True)
-        await interaction.response.send_message(
+        await interaction.followup.send(
             embed=ArixByteEmbeds.info("Disconnected", "Left the voice channel and cleared playback state.")
         )
 
