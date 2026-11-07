@@ -278,7 +278,11 @@ class GuildPlayer:
             # Ensure opus is loaded before playing PCM stream
             if discord and hasattr(discord, "opus") and not discord.opus.is_loaded():
                 import glob
+                base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
                 cands = [
+                    os.path.join(base_dir, "libs", "libopus.so.0"),
+                    "/app/libs/libopus.so.0",
+                    os.path.abspath("libs/libopus.so.0"),
                     "libopus.so.0", "libopus.so", "opus",
                     "/usr/lib/x86_64-linux-gnu/libopus.so.0", "/usr/lib/libopus.so.0"
                 ]
