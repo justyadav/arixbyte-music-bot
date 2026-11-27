@@ -128,6 +128,11 @@ class YTDLPProvider(BaseAudioProvider):
         "no_warnings": True,
         "geo_bypass": True,
         "noplaylist": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android", "web_embedded"]
+            }
+        },
     }
 
     def __init__(self):
@@ -306,10 +311,12 @@ def create_ffmpeg_source(
     if discord is None:
         raise AudioProviderError("discord.py is not installed.")
 
+    user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     before_args = [
         "-reconnect", "1",
         "-reconnect_streamed", "1",
         "-reconnect_delay_max", "5",
+        "-headers", f"User-Agent: {user_agent}\r\n",
     ]
 
     if seek_seconds and seek_seconds > 0:

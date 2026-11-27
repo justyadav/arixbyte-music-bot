@@ -423,5 +423,68 @@ class PlaybackCog(commands.Cog, name="Playback"):
             )
 
 
+    # -------------------------------------------------------------------------
+    # /diagnose command
+    # -------------------------------------------------------------------------
+    @app_commands.command(name="diagnose", description="Run voice, opus, FFmpeg, and audio pipeline diagnostics.")
+    async def diagnose(self, interaction: discord.Interaction):
+        await interaction.response.defer()
+        player = self.music_manager.get_player(interaction.guild_id)
+
+        import shutil
+        import subprocess
+
+        # 1. Opus Check
+        opus_loaded = discord.opus.is_loaded() if (discord and hasattr(discord, "opus")) else False
+        opus_status = "✅ Loaded & Active" if opus_loaded else "❌ Not Loaded"
+
+        # 2. FFmpeg Check
+        ffmpeg_bin = shutil.which(config.ffmpeg_path) or shutil.which("ffmpeg")
+        ffmpeg_version = "Unknown"
+        if ffmpeg_bin:
+            try:
+                res = subprocess.run([ffmpeg_bin, "-version"], capture_output=True, text=True, timeout=3)
+                ffmpeg_version = res.stdout.splitlines()[0] if res.stdout else "Available"
+                ffmpeg_status = f"✅ `{ffmpeg_version[:45]}`"
+            except Exception as e:
+                ffmpeg_status = f"⚠️ Found at `{ffmpeg_bin}` but failed test: {e}"
+        else:
+            ffmpeg_status = "❌ FFmpeg not found in PATH"
+
+        # 3. Voice Connection Check
+        vc = player.voice_client
+        if vc and vc.is_connected():
+            vc_channel = vc.channel.name if vc.channel else "None"
+            vc_ping = f"{vc.latency * 1000:.1f}ms" if hasattr(vc, "latency") else "N/A"
+            vc_playing = "▶️ Playing" if vc.is_playing() else ("⏸️ Paused" if vc.is_paused() else "⏹️ Idle")
+            vc_status = f"✅ Connected to `{vc_channel}` | Ping: `{vc_ping}` | State: `{vc_playing}`"
+        else:
+            vc_status = "⚠️ Not connected to any voice channel."
+
+        # 4. Outbound Audio Check
+        embed = discord.Embed(
+            title="🔍 ArixByte Audio Diagnostics",
+            color=BrandConfig.COLOR_PRIMARY if opus_loaded and ffmpeg_bin else BrandConfig.COLOR_ERROR
+        )
+        embed.add_field(name="Opus Voice Codec", value=opus_status, inline=False)
+        embed.add_field(name="FFmpeg Binary", value=ffmpeg_status, inline=False)
+        embed.add_field(name="Voice Connection", value=vc_status, inline=False)
+        embed.add_field(
+            name="Pterodactyl Network / UDP Notice",
+            value=(
+                "If Opus & FFmpeg are green but no voice audio comes out:
+"
+                "• **Check Bot Volume:** Right click bot in voice -> Ensure volume is 100% and not server-muted.
+"
+                "• **Voice Permissions:** Ensure bot has **Speak** & **Priority Speaker** permissions in this channel.
+"
+                "• **Host Firewall / Outbound UDP:** Pterodactyl container nodes must allow outbound UDP (port 2096 & 50000-65535)."
+            ),
+            inline=False
+        )
+        ArixByteEmbeds._apply_branding(embed)
+        await interaction.followup.send(embed=embed)
+
+
 async def setup(bot: commands.Bot):
     await bot.add_cog(PlaybackCog(bot))
